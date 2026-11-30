@@ -78,6 +78,10 @@ or signing credentials.
 
 ---
 
+Run `make help` to list the available shortcuts for the pnpm scripts.
+
+---
+
 ## Scripts
 
 | Command              | Description                                   |
