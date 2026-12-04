@@ -60,3 +60,71 @@ jobs:
           name: coverage-report
           path: coverage/
           retention-days: 7
+
+  mobile-conformance:
+    name: Mobile conformance (Android)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CONFORMANCE_PORT: "43120"
+      MAESTRO_VERSION: "2.12.1"
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Checkout shared conformance
+        uses: actions/checkout@v6
+        with:
+          repository: teo-garcia/templates
+          ref: 3fcdf72a593e635fced4a6ca7c531bd8c09d73df
+          path: .conformance
+          sparse-checkout: conformance
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build release APK against the conformance stub
+        env:
+          EXPO_CONFORMANCE_BUILD: "1"
+          EXPO_PUBLIC_API_BASE_URL: http://10.0.2.2:${{ env.CONFORMANCE_PORT }}
+          NODE_ENV: production
+        run: |
+          pnpm exec expo prebuild --platform android --no-install
+          grep -q 'android:usesCleartextTraffic="true"' android/app/src/main/AndroidManifest.xml
+          (cd android && ./gradlew --no-daemon assembleRelease)
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip" -o "$RUNNER_TEMP/maestro.zip"
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run mobile conformance on an emulator
+        uses: ReactiveCircus/android-emulator-runner@c9c93e6ba9c4194322e114c40970d5983d9a07cc # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            maestro --version
+            adb install -r android/app/build/outputs/apk/release/app-release.apk
+            node .conformance/conformance/mobile/run.mjs com.teogarcia.reactnativetemplateexpo "$CONFORMANCE_PORT"
