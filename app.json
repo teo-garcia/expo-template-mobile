@@ -28,7 +28,8 @@
       "expo-system-ui",
       "expo-font",
       "expo-image",
-      "expo-web-browser"
+      "expo-web-browser",
+      "./plugins/with-conformance-cleartext.js"
     ],
     "experiments": {
       "reactCompiler": true,

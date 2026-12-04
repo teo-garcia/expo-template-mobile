@@ -28,6 +28,8 @@ export function HealthStatus() {
   // defines its own palette (surface/border/foreground) in global.css.
   return (
     <Pressable
+      testID='health-status'
+      accessibilityLabel={`API status: ${statusLabel}`}
       accessibilityLiveRegion='polite'
       accessibilityRole='button'
       accessibilityState={{ expanded }}
