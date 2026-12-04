@@ -53,6 +53,12 @@ jobs:
           pnpm build
           grep -R -q 'https://api.example.invalid' dist
 
+      - name: Bundle native platforms
+        env:
+          EXPO_PUBLIC_API_BASE_URL: https://api.example.invalid
+          NODE_ENV: production
+        run: pnpm exec expo export --platform android --platform ios --output-dir "$RUNNER_TEMP/native-bundle"
+
       - name: Upload coverage report
         uses: actions/upload-artifact@v7
         if: always()
