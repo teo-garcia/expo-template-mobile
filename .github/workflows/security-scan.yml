@@ -19,9 +19,11 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    uses: teo-garcia/templates/.github/workflows/reusable-security.yml@e0aa52f1d25edeac907bf1dcf2243af4d958e5e0 # delivery-v0.2.0
+    uses: teo-garcia/templates/.github/workflows/reusable-security.yml@11f15245d932c9cfb35534b84c0551914d6ef296 # delivery-v0.3.0
     with:
       fail-on-findings: true
+      # Accepted risk through 2027-01-03 (templates GOVERNANCE.md): eas-cli tar 7.
+      allow-ghsas: GHSA-25mm-r35j-6hgm,GHSA-3wwj-8j6r-q339,GHSA-4pf9-5fpx-xmr6,GHSA-6wwr-g865-f46r,GHSA-72fp-85cc-g945,GHSA-7c32-79xj-j3jp,GHSA-98v3-7xjr-fg83,GHSA-9hmx-4f52-v64x,GHSA-ffhw-4r4q-5cwv,GHSA-gvrf-jx37-rjv5,GHSA-hqgx-p3r3-2cfg,GHSA-jmj2-9c5q-vw73,GHSA-mhqm-9wj8-w7r4,GHSA-mpg7-vg3p-wc3m,GHSA-qv2w-fc3h-pm27,GHSA-rgjp-p5j7-w36x,GHSA-wpwg-r92p-fjjh,GHSA-xm6h-2993-3ch9
 
   npm-audit:
     name: NPM Audit
