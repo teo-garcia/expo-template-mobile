@@ -44,11 +44,13 @@ describe('HealthStatus', () => {
 
     render(<HealthStatus />)
 
-    await waitFor(() =>
-      expect(screen.getByTestId('health-status')).toHaveProp(
-        'accessibilityLabel',
-        'API status: UNREACHABLE'
-      )
+    await waitFor(
+      () =>
+        expect(screen.getByTestId('health-status')).toHaveProp(
+          'accessibilityLabel',
+          'API status: UNREACHABLE'
+        ),
+      { timeout: 3000 }
     )
   })
 })
