@@ -55,8 +55,9 @@ Press `i` for iOS simulator, `a` for Android emulator, or `w` for web.
 
 ### Native preview builds
 
-Link each new project to the Expo account that will own its builds, then create
-an installable preview:
+`pnpm eas` runs EAS CLI on demand at the version `eas.json` requires, so it
+stays out of the app's dependencies. Link each new project to the Expo account
+that will own its builds, then create an installable preview:
 
 ```bash
 pnpm eas login
