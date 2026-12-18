@@ -3,10 +3,6 @@ import { createRequire } from 'node:module'
 import { test } from 'node:test'
 
 const require = createRequire(import.meta.url)
-const toolingRequire = createRequire(
-  new URL('../tools/eas/package.json', import.meta.url)
-)
-const easRequire = createRequire(toolingRequire.resolve('eas-cli/package.json'))
 const expoRequire = createRequire(require.resolve('expo/package.json'))
 const cliRequire = createRequire(expoRequire.resolve('@expo/cli/package.json'))
 const routerRequire = createRequire(require.resolve('expo-router/package.json'))
@@ -48,18 +44,4 @@ test('Expo CLI schemas remain compatible with the patched Zod release', () => {
   const schema = createMCPDevToolsExtensionSchema(plugin)
   assert.equal(schema.parse({ command: 'inspect' }).command, 'inspect')
   assert.equal(schema.safeParse({ command: 'missing' }).success, false)
-})
-
-test('patched EAS utility dependencies retain the APIs used by the CLI', () => {
-  const { diffLines } = easRequire('diff')
-  assert.equal(diffLines('before\n', 'after\n').length, 2)
-  const { merge } = easRequire('ts-deepmerge')
-  assert.deepEqual(merge({ nested: { first: 1 } }, { nested: { second: 2 } }), {
-    nested: { first: 1, second: 2 },
-  })
-  const rudderRequire = createRequire(
-    easRequire.resolve('@expo/rudder-sdk-node')
-  )
-  const { v4, validate } = rudderRequire('uuid')
-  assert.equal(validate(v4()), true)
 })

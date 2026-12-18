@@ -16,7 +16,7 @@
     "build": "expo export --platform web",
     "build:android": "pnpm eas build --platform android",
     "build:ios": "pnpm eas build --platform ios",
-    "eas": "node tools/eas/node_modules/eas-cli/bin/run",
+    "eas": "pnpm dlx eas-cli@23.2.0",
     "doctor": "expo-doctor",
     "start": "serve dist",
     "deps:check": "EXPO_OFFLINE=1 expo install --check && expo-doctor",
