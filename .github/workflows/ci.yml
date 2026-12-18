@@ -134,3 +134,13 @@ jobs:
             maestro --version
             adb install -r android/app/build/outputs/apk/release/app-release.apk
             node .conformance/conformance/mobile/run.mjs com.teogarcia.reactnativetemplateexpo "$CONFORMANCE_PORT"
+
+      - name: Upload Maestro debug output
+        uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: maestro-debug
+          path: ~/.maestro/tests/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
