@@ -1,0 +1,123 @@
+name: iOS conformance
+
+# A clean iOS build and the six scenarios take about 25 minutes on a standard
+# runner, so this runs weekly, on demand, and on pull requests that can change
+# the native app. Android runs the same suite on every pull request. This check
+# is not required, so a pull request it skips can still merge.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/ios-conformance.yml
+      - app.json
+      - app.config.*
+      - babel.config.js
+      - metro.config.js
+      - package.json
+      - patches/**
+      - plugins/**
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mobile-conformance-ios:
+    name: Mobile conformance (iOS)
+    # Standard runner: free for public repositories, unlike the larger ones.
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      CONFORMANCE_PORT: "43120"
+      MAESTRO_VERSION: "2.12.1"
+      SIMULATOR_NAME: iPhone 17
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Checkout shared conformance
+        uses: actions/checkout@v6
+        with:
+          repository: teo-garcia/templates
+          ref: e9a9c9a4f213b9bf4b5b91d2374cbd9dbe56ccfe
+          path: .conformance
+          sparse-checkout: conformance
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Expo's default allows plain HTTP to local hosts only, which is enough to
+      # reach the stub. The conformance build must not loosen anything else.
+      - name: Generate the iOS project and check transport security
+        run: |
+          pnpm exec expo prebuild --platform ios --no-install
+          cp ios/expotemplatemobile/Info.plist "$RUNNER_TEMP/normal.plist"
+          EXPO_CONFORMANCE_BUILD=1 pnpm exec expo prebuild --platform ios --no-install --clean
+          diff "$RUNNER_TEMP/normal.plist" ios/expotemplatemobile/Info.plist
+          plutil -extract NSAppTransportSecurity json -o - ios/expotemplatemobile/Info.plist | tee /dev/stderr |
+            jq -e '. == {"NSAllowsArbitraryLoads": false, "NSAllowsLocalNetworking": true}'
+
+      - name: Install pods
+        run: pod install --project-directory=ios
+
+      - name: Build release app against the conformance stub
+        env:
+          EXPO_CONFORMANCE_BUILD: "1"
+          EXPO_PUBLIC_API_BASE_URL: http://localhost:${{ env.CONFORMANCE_PORT }}
+          NODE_ENV: production
+        run: |
+          xcodebuild build -quiet \
+            -workspace ios/expotemplatemobile.xcworkspace \
+            -scheme expotemplatemobile \
+            -configuration Release \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/ios-build" \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO
+          plutil -extract NSAppTransportSecurity json -o - "$RUNNER_TEMP/ios-build/Build/Products/Release-iphonesimulator/expotemplatemobile.app/Info.plist" |
+            jq -e '. == {"NSAllowsArbitraryLoads": false, "NSAllowsLocalNetworking": true}'
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip" -o "$RUNNER_TEMP/maestro.zip"
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Start the simulator
+        run: |
+          udid="$(xcrun simctl list devices available --json | jq -er --arg name "$SIMULATOR_NAME" '[.devices | to_entries | sort_by(.key)[] | .value[] | select(.name == $name)] | last | .udid')"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" "$RUNNER_TEMP/ios-build/Build/Products/Release-iphonesimulator/expotemplatemobile.app"
+
+      - name: Run mobile conformance on a simulator
+        run: |
+          maestro --version
+          node .conformance/conformance/mobile/run.mjs com.teogarcia.reactnativetemplateexpo "$CONFORMANCE_PORT"
+
+      - name: Upload Maestro debug output
+        uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: maestro-debug-ios
+          path: ~/.maestro/tests/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
