@@ -172,6 +172,13 @@ jobs:
           path: .conformance
           sparse-checkout: conformance
 
+      # Booting takes about two minutes, so it runs while the app builds.
+      - name: Boot the simulator
+        run: |
+          udid="$(xcrun simctl list devices available --json | jq -er --arg name "$SIMULATOR_NAME" '[.devices | to_entries | sort_by(.key)[] | .value[] | select(.name == $name)] | last | .udid')"
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+
       - uses: pnpm/action-setup@v6
 
       - uses: actions/setup-node@v6
@@ -225,14 +232,20 @@ jobs:
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
 
-      - name: Start the simulator
+      - name: Install the app on the simulator
         run: |
-          udid="$(xcrun simctl list devices available --json | jq -er --arg name "$SIMULATOR_NAME" '[.devices | to_entries | sort_by(.key)[] | .value[] | select(.name == $name)] | last | .udid')"
-          xcrun simctl bootstatus "$udid" -b
-          xcrun simctl install "$udid" "$RUNNER_TEMP/ios-build/Build/Products/Release-iphonesimulator/expotemplatemobile.app"
+          xcrun simctl bootstatus "$SIMULATOR_UDID" -b
+          xcrun simctl install "$SIMULATOR_UDID" "$RUNNER_TEMP/ios-build/Build/Products/Release-iphonesimulator/expotemplatemobile.app"
 
+      # Maestro starts its iOS test runner for each scenario and removes it
+      # afterwards, which takes up to two minutes each time. Keeping it
+      # installed lets the next scenario reuse it; app data is still cleared.
       - name: Run mobile conformance on a simulator
+        env:
+          MAESTRO_BIN: ${{ runner.temp }}/maestro-keep-driver
         run: |
+          printf '#!/bin/sh\ncommand="$1"\nshift\nexec maestro "$command" --no-reinstall-driver "$@"\n' > "$MAESTRO_BIN"
+          chmod +x "$MAESTRO_BIN"
           maestro --version
           node .conformance/conformance/mobile/run.mjs com.teogarcia.reactnativetemplateexpo "$CONFORMANCE_PORT"
 
