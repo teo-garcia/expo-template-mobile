@@ -27,6 +27,11 @@
       "description": "NativeWind 5 preview breaks native bundling above lightningcss 1.30.1 (pnpm override); raise this cap only with a passing native bundle",
       "matchPackageNames": ["lightningcss"],
       "allowedVersions": "<=1.30.1"
+    },
+    {
+      "description": "Expo's plist parser needs xmldom 0.8; 0.9 breaks iOS prebuild (pnpm override). Raise this cap only with a passing iOS prebuild",
+      "matchPackageNames": ["@xmldom/xmldom"],
+      "allowedVersions": "<0.9"
     }
   ]
 }
