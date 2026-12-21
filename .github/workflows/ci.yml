@@ -85,7 +85,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: teo-garcia/templates
-          ref: 3fcdf72a593e635fced4a6ca7c531bd8c09d73df
+          ref: e9a9c9a4f213b9bf4b5b91d2374cbd9dbe56ccfe
           path: .conformance
           sparse-checkout: conformance
 
