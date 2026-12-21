@@ -16,8 +16,9 @@ Setup, commands, and settings are in the README.
   the SDK. React and React Native move only with an SDK upgrade.
 - `lightningcss` is pinned in `pnpm-workspace.yaml`. NativeWind 5 breaks native
   bundling with a newer one.
-- `@xmldom/xmldom` is pinned to 0.8 there too. With 0.9, `expo prebuild` fails
-  for iOS while Android and the bundles still pass.
+- `@xmldom/xmldom` is pinned to 0.8 for `@expo/plist` there too. With 0.9,
+  `expo prebuild` fails for iOS while Android and the bundles still pass. The
+  `plist` package itself is on 5.x, which uses xmldom 0.9.
 - `ios/` and `android/` are not committed. Make native changes through
   `app.json` or a plugin in `plugins/`.
 - `eas-cli` runs through `pnpm eas` at a fixed version. Keep it out of the
