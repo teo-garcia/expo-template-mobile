@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -106,10 +109,13 @@ jobs:
           EXPO_CONFORMANCE_BUILD: "1"
           EXPO_PUBLIC_API_BASE_URL: http://10.0.2.2:${{ env.CONFORMANCE_PORT }}
           NODE_ENV: production
+          # The emulator only runs x86_64. The weekly and manual runs build every
+          # processor type, to catch problems that only affect real devices.
+          ANDROID_ARCHITECTURES: ${{ contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name) && 'armeabi-v7a,arm64-v8a,x86,x86_64' || 'x86_64' }}
         run: |
           pnpm exec expo prebuild --platform android --no-install
           grep -q 'android:usesCleartextTraffic="true"' android/app/src/main/AndroidManifest.xml
-          (cd android && ./gradlew --no-daemon assembleRelease)
+          (cd android && ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures="$ANDROID_ARCHITECTURES")
 
       - name: Install Maestro
         run: |
