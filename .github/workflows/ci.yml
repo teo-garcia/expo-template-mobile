@@ -14,21 +14,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: Lint, typecheck & test
+  quality:
+    name: Expo validation and tests
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v6
+      - &checkout
+        uses: actions/checkout@v6
 
-      - uses: pnpm/action-setup@v6
+      - &pnpm
+        uses: pnpm/action-setup@v6
 
-      - uses: actions/setup-node@v6
+      - &node
+        uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: pnpm
 
-      - name: Install dependencies
+      - &install
+        name: Install dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Validate Expo dependencies
@@ -49,19 +53,6 @@ jobs:
       - name: Verify patched tooling compatibility
         run: pnpm test:tooling
 
-      - name: Export web
-        env:
-          EXPO_PUBLIC_API_BASE_URL: https://api.example.invalid
-        run: |
-          pnpm build
-          grep -R -q 'https://api.example.invalid' dist
-
-      - name: Bundle native platforms
-        env:
-          EXPO_PUBLIC_API_BASE_URL: https://api.example.invalid
-          NODE_ENV: production
-        run: pnpm exec expo export --platform android --platform ios --output-dir "$RUNNER_TEMP/native-bundle"
-
       - name: Upload coverage report
         uses: actions/upload-artifact@v7
         if: always()
@@ -69,6 +60,52 @@ jobs:
           name: coverage-report
           path: coverage/
           retention-days: 7
+
+  web:
+    name: Export web
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+      - name: Export web
+        env:
+          EXPO_PUBLIC_API_BASE_URL: https://api.example.invalid
+        run: |
+          pnpm build
+          grep -R -q 'https://api.example.invalid' dist
+
+  native:
+    name: Bundle Android and iOS
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+      - name: Bundle native platforms
+        env:
+          EXPO_PUBLIC_API_BASE_URL: https://api.example.invalid
+          NODE_ENV: production
+        run: pnpm exec expo export --platform android --platform ios --output-dir "$RUNNER_TEMP/native-bundle"
+
+  # Keep the existing required status. A skipped or cancelled job must fail it.
+  check:
+    name: Lint, typecheck & test
+    if: always()
+    needs: [quality, web, native]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require validation and both exports
+        env:
+          QUALITY: ${{ needs.quality.result }}
+          WEB: ${{ needs.web.result }}
+          NATIVE: ${{ needs.native.result }}
+        run: |
+          test "$QUALITY" = success
+          test "$WEB" = success
+          test "$NATIVE" = success
 
   mobile-conformance:
     name: Mobile conformance (Android)

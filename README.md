@@ -97,10 +97,16 @@ Run `make help` to list the available shortcuts for the pnpm scripts.
 | `pnpm doctor`        | Validate Expo config and native dependencies  |
 | `pnpm test`          | Run Jest tests                                |
 | `pnpm coverage`      | Run Jest with coverage                        |
+| `make check-fast`    | Check types and lint with local caches        |
 | `pnpm check`         | Run Expo, lint, type, format, and test checks |
 | `pnpm lint:es`       | Lint and fix with ESLint                      |
 | `pnpm lint:ts`       | TypeScript type check                         |
 | `pnpm format`        | Format with Prettier                          |
+
+During edits, run `make check-fast` and keep `pnpm test:watch` open for test
+feedback. Run `pnpm check` before pushing. CI runs the full checks with
+coverage, the web export and the Android/iOS bundle export in parallel. All
+three must pass for the required `Lint, typecheck & test` status to pass.
 
 The production Dockerfile packages only the Expo static web export behind nginx.
 Shared container verification covers that web target; it does not build,

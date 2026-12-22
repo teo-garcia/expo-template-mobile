@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help dev build start check lint-es lint-es-check lint-ts format format-check test test-tooling test-watch coverage docker-dev dev-android dev-ios dev-web build-android build-ios deps-check doctor
+.PHONY: help dev build start check check-fast lint-ts-fast lint-es-fast lint-es lint-es-check lint-ts format format-check test test-tooling test-watch coverage docker-dev dev-android dev-ios dev-web build-android build-ios deps-check doctor
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "%-20s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -12,6 +12,15 @@ build: ## Build the application
 
 start: ## Start the application
 	pnpm start
+
+check-fast: ## Check types and lint with local caches
+	$(MAKE) -j2 lint-ts-fast lint-es-fast
+
+lint-ts-fast:
+	node_modules/.bin/tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/types.tsbuildinfo
+
+lint-es-fast:
+	node_modules/.bin/eslint . --cache --cache-location node_modules/.cache/eslint/ --cache-strategy content
 
 check: ## Run the project checks
 	pnpm check
