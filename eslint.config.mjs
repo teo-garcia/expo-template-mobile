@@ -5,6 +5,7 @@ import { defineConfig } from 'eslint/config'
 export default defineConfig([
   ...shared,
   ...sharedReactNative,
+  { rules: { 'no-console': 'error' } },
   {
     ignores: [
       '.expo/**',
