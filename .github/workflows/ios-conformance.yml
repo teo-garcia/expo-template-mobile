@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: teo-garcia/templates
-          ref: e9a9c9a4f213b9bf4b5b91d2374cbd9dbe56ccfe
+          ref: e2620c7a77802d4ee8b18a63e541504ed701dab4
           path: .conformance
           sparse-checkout: conformance
 
@@ -71,7 +71,7 @@ jobs:
           cp ios/expotemplatemobile/Info.plist "$RUNNER_TEMP/normal.plist"
           EXPO_CONFORMANCE_BUILD=1 pnpm exec expo prebuild --platform ios --no-install --clean
           diff "$RUNNER_TEMP/normal.plist" ios/expotemplatemobile/Info.plist
-          plutil -extract NSAppTransportSecurity json -o - ios/expotemplatemobile/Info.plist | tee /dev/stderr |
+          plutil -extract NSAppTransportSecurity json -o - ios/expotemplatemobile/Info.plist |
             jq -e '. == {"NSAllowsArbitraryLoads": false, "NSAllowsLocalNetworking": true}'
 
       - name: Install pods
