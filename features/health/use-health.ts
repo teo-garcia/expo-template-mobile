@@ -1,7 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { API_BASE_URL } from '~/lib/api/client'
-import { type HealthResponse, parseHealthResponse } from '~/lib/health'
+import {
+  healthQueryKey,
+  type HealthResponse,
+  parseHealthResponse,
+} from '~/lib/health'
 
 // A hung connection must surface as unreachable instead of checking forever.
 export const HEALTH_TIMEOUT_MS = 5000
@@ -30,7 +34,7 @@ async function fetchHealth(): Promise<HealthResponse> {
 
 export function useHealth() {
   return useQuery({
-    queryKey: ['health'],
+    queryKey: healthQueryKey,
     queryFn: fetchHealth,
     refetchInterval: 30_000,
     retry: 1,

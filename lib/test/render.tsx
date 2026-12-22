@@ -1,10 +1,12 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { render, type RenderOptions } from '@testing-library/react-native'
 import type { ReactElement } from 'react'
 import React from 'react'
 
+import { createQueryClient } from '~/lib/query-client'
+
 function createTestQueryClient() {
-  return new QueryClient({
+  return createQueryClient({
     defaultOptions: {
       queries: { gcTime: Infinity, retry: false, staleTime: 0 },
       mutations: { retry: false },

@@ -1,5 +1,7 @@
+import loglevel from 'loglevel'
+
 import { HEALTH_TIMEOUT_MS, useHealth } from '~/features/health/use-health'
-import { createWrapper, renderHook, waitFor } from '~/lib/test/render'
+import { act, createWrapper, renderHook, waitFor } from '~/lib/test/render'
 
 // Errors surface after one retry (1s delay), as the hook configures.
 const ERROR_TIMEOUT_MS = 3000
@@ -19,6 +21,72 @@ const renderUseHealth = () =>
 describe('useHealth', () => {
   beforeEach(() => {
     mockFetch.mockReset()
+  })
+
+  it('logs only settled changes across observers, polls, a retry and recovery', async () => {
+    const logger = loglevel.getLogger('health')
+    const info = jest.spyOn(logger, 'info').mockImplementation(() => {})
+    const warn = jest.spyOn(logger, 'warn').mockImplementation(() => {})
+    const healthy = respond(200, { status: 'ok', version: 'private' })
+    const outage = new Error('https://private.example/?secret=private')
+    mockFetch
+      .mockResolvedValueOnce(healthy)
+      .mockResolvedValueOnce(healthy)
+      .mockRejectedValueOnce(outage)
+      .mockResolvedValueOnce(healthy)
+      .mockRejectedValueOnce(outage)
+      .mockRejectedValueOnce(outage)
+      .mockResolvedValueOnce(respond(200, { status: 'private' }))
+      .mockResolvedValueOnce(respond(200, { status: 'private' }))
+      .mockResolvedValueOnce(healthy)
+      .mockResolvedValueOnce(respond(503, { status: 'degraded' }))
+      .mockResolvedValueOnce(respond(503, { status: 'down' }))
+      .mockResolvedValueOnce(healthy)
+
+    jest.useFakeTimers()
+    try {
+      renderHook(() => [useHealth(), useHealth()], { wrapper: createWrapper() })
+      const advance = (ms: number) =>
+        act(() => jest.advanceTimersByTimeAsync(ms))
+      // Three polls, including a successful retry on the second.
+      await advance(3 * 30_000 + 1000)
+      expect(info).toHaveBeenCalledTimes(1)
+      expect(warn).not.toHaveBeenCalled()
+      await advance(1000)
+      expect(warn).toHaveBeenCalledTimes(1)
+      // Another failed poll and retry, recovery, degraded, down, then OK.
+      await advance(5 * 30_000 + 1000)
+
+      expect(mockFetch).toHaveBeenCalledTimes(12)
+      const record = (
+        level: string,
+        status: string,
+        previous: string | null
+      ) => [
+        {
+          timestamp: expect.any(String),
+          level,
+          msg: 'health_transition',
+          status,
+          previous,
+        },
+      ]
+      const parse = (args: unknown[]) =>
+        args.map((arg) => JSON.parse(String(arg)))
+      expect(info.mock.calls.map(parse)).toEqual([
+        record('info', 'ok', null),
+        record('info', 'ok', 'unreachable'),
+        record('info', 'ok', 'down'),
+      ])
+      expect(warn.mock.calls.map(parse)).toEqual([
+        record('warn', 'unreachable', 'ok'),
+        record('warn', 'degraded', 'ok'),
+        record('warn', 'down', 'degraded'),
+      ])
+    } finally {
+      jest.useRealTimers()
+      jest.restoreAllMocks()
+    }
   })
 
   it('returns health data on success', async () => {

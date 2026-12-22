@@ -7,7 +7,14 @@ export interface HealthResponse {
   version?: string
 }
 
-const HEALTH_STATUSES = new Set<HealthStatus>(['ok', 'degraded', 'down'])
+export const healthQueryKey = ['health'] as const
+
+export function healthStatus(value: unknown): HealthStatus | undefined {
+  const status = isRecord(value) ? value['status'] : undefined
+  return status === 'ok' || status === 'degraded' || status === 'down'
+    ? status
+    : undefined
+}
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
@@ -17,14 +24,11 @@ export const parseHealthResponse = (value: unknown): HealthResponse => {
     throw new TypeError('Health response must be an object')
   }
 
-  if (
-    typeof value['status'] !== 'string' ||
-    !HEALTH_STATUSES.has(value['status'] as HealthStatus)
-  ) {
+  const status = healthStatus(value)
+  if (!status) {
     throw new TypeError('Health response status is invalid')
   }
 
-  const status = value['status'] as HealthStatus
   const timestamp =
     typeof value['timestamp'] === 'string' ? value['timestamp'] : undefined
   const version =
