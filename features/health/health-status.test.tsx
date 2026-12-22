@@ -15,14 +15,20 @@ describe('HealthStatus', () => {
     mockFetch.mockReset()
   })
 
-  it('exposes the pending state without interaction', () => {
-    mockFetch.mockReturnValueOnce(new Promise(() => {}))
+  it('exposes the pending state until the first response', async () => {
+    mockFetch.mockResolvedValueOnce(respond(200, { status: 'ok' }))
 
     render(<HealthStatus />)
 
     expect(screen.getByTestId('health-status')).toHaveProp(
       'accessibilityLabel',
       'API status: CHECKING'
+    )
+    await waitFor(() =>
+      expect(screen.getByTestId('health-status')).toHaveProp(
+        'accessibilityLabel',
+        'API status: OK'
+      )
     )
   })
 
