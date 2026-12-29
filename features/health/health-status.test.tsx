@@ -73,7 +73,9 @@ it('uses the dark palette and reveals the health label when pressed', async () =
       backgroundColor: Colors.dark.surface,
       borderColor: Colors.dark.border,
     })
+    expect(screen.getByRole('button', { expanded: false })).toBeTruthy()
     fireEvent.press(badge)
+    expect(screen.getByRole('button', { expanded: true })).toBeTruthy()
     expect(screen.getByText('OK')).toHaveStyle({ color: Colors.dark.text })
   } finally {
     scheme.mockRestore()

@@ -8,11 +8,13 @@ on:
     paths:
       - .github/workflows/native-conformance.yml
       - .github/workflows/ci.yml
+      - .github/scripts/mobile-journey.*
       - app.json
       - app.config.*
       - eas.json
       - babel.config.*
       - metro.config.*
+      - tsconfig.json
       - package.json
       - patches/**
       - plugins/**
@@ -134,6 +136,7 @@ jobs:
             maestro --version
             adb install -r android/app/build/outputs/apk/release/app-release.apk
             node .conformance/conformance/mobile/run.mjs com.teogarcia.reactnativetemplateexpo "$CONFORMANCE_PORT"
+            node .github/scripts/mobile-journey.mjs
 
       - name: Upload Maestro debug output
         uses: actions/upload-artifact@v7
@@ -229,6 +232,7 @@ jobs:
         run: |
           maestro --version
           node .conformance/conformance/mobile/run.mjs com.teogarcia.reactnativetemplateexpo "$CONFORMANCE_PORT"
+          node .github/scripts/mobile-journey.mjs
 
       - name: Upload Maestro debug output
         uses: actions/upload-artifact@v7

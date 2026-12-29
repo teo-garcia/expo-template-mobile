@@ -20,7 +20,7 @@ export function Collapsible({
         activeOpacity={0.8}
         accessibilityRole='button'
         accessibilityLabel={title}
-        accessibilityState={{ expanded: isOpen }}
+        aria-expanded={isOpen}
       >
         <Feather
           name='chevron-right'

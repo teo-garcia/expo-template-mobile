@@ -35,7 +35,7 @@ export function HealthStatus() {
       accessibilityLabel={`API status: ${statusLabel}`}
       accessibilityLiveRegion='polite'
       accessibilityRole='button'
-      accessibilityState={{ expanded }}
+      aria-expanded={expanded}
       onPress={() => setExpanded((value) => !value)}
       style={[
         styles.badge,

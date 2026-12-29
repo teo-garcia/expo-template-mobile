@@ -86,6 +86,7 @@ export function RouteStateButton({
   return (
     <Pressable
       accessibilityRole='button'
+      accessibilityLabel={typeof children === 'string' ? children : undefined}
       style={[
         styles.action,
         styles.button,

@@ -79,8 +79,9 @@ installs both apps for runtime, dependency and native configuration changes,
 weekly and on demand. Documentation, test-only and web-only changes skip the
 installed builds. Use the manual run on the release commit before shipping.
 Android PR builds target the emulator architecture. Manual and weekly builds
-exercise all supported ABIs. The six Maestro scenarios cover startup health
-states. Exports alone do not verify an installed app.
+exercise all supported ABIs. Maestro checks six startup health states, then
+opens a missing deep link, backgrounds and resumes the app, navigates home and
+checks that the next health poll recovers from a 503 response.
 
 ### Native preview builds
 
