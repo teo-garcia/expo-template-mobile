@@ -1,32 +1,27 @@
 name: Native conformance
 
 # Tests and exports always run in ci.yml. Build installed apps when native
-# inputs, navigation, or the health journey change. Use dispatch before release.
+# build inputs or device tests change. Use dispatch before release.
 on:
   pull_request:
     branches: [main]
     paths:
-      - .github/workflows/native-conformance.yml
-      - .github/workflows/ci.yml
       - .github/scripts/mobile-journey.*
       - app.json
       - app.config.*
       - eas.json
       - babel.config.*
       - metro.config.*
-      - tsconfig.json
       - package.json
       - patches/**
       - plugins/**
+      - modules/**
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
       - android/**
       - ios/**
-      - assets/**
-      - app/**
-      - components/**
-      - features/**
-      - lib/**
+      - assets/images/icon.png
+      - assets/images/adaptive-icon.png
       - "**/*.native.*"
       - "**/*.android.*"
       - "**/*.ios.*"

@@ -75,9 +75,13 @@ compatibility checks, all three exports, Docker smoke and security scans. The
 two required statuses are `Lint, typecheck & test` and `Security`.
 
 [Native conformance](.github/workflows/native-conformance.yml) builds and
-installs both apps for runtime, dependency and native configuration changes,
-weekly and on demand. Documentation, test-only and web-only changes skip the
-installed builds. Use the manual run on the release commit before shipping.
+installs both apps when a PR changes dependencies, Expo or bundler config,
+native projects, plugins, app icons, platform-specific files or device tests.
+Shared screens, styles, TypeScript and docs use the fast checks. Both installed
+apps also run weekly. Dispatch the workflow on the exact release revision before
+shipping. For workflow-only changes to native build or test steps, dispatch it
+on the PR branch before merging.
+
 Android PR builds target the emulator architecture. Manual and weekly builds
 exercise all supported ABIs. Maestro checks six startup health states, then
 opens a missing deep link, backgrounds and resumes the app, navigates home and
