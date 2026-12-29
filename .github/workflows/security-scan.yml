@@ -19,7 +19,7 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    uses: teo-garcia/templates/.github/workflows/reusable-security.yml@11f15245d932c9cfb35534b84c0551914d6ef296 # delivery-v0.3.0
+    uses: teo-garcia/stack/.github/workflows/reusable-security.yml@b826eaf61e2db4f31411894ffa39db33b207dc35 # runtime-scan-b826eaf
     with:
       fail-on-findings: true
 
@@ -37,10 +37,9 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: "24"
-          cache: "pnpm"
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Validate frozen lockfile
+        run: pnpm install --frozen-lockfile --lockfile-only --ignore-scripts
 
       - name: Run npm audit
         run: pnpm audit --audit-level=high --recursive

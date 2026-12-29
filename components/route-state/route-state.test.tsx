@@ -1,6 +1,10 @@
+import Feather from '@expo/vector-icons/Feather'
+
 import { render, screen } from '~/lib/test/render'
 
 import { RouteLoadingState, RouteNotFoundState } from './route-state'
+
+beforeAll(() => Feather.loadFont())
 
 describe('RouteState', () => {
   it('renders loading state copy', () => {

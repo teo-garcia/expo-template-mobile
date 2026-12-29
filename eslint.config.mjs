@@ -13,9 +13,8 @@ export default defineConfig([
       'ios/**',
       'dist/**',
       'node_modules/**',
-      // CommonJS configs required by Metro, Babel, and Tailwind.
+      // Babel requires a CommonJS config.
       'babel.config.js',
-      'metro.config.js',
     ],
   },
 ])

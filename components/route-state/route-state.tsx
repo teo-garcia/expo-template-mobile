@@ -1,7 +1,13 @@
+import Feather from '@expo/vector-icons/Feather'
 import { Link } from 'expo-router'
-import { AlertTriangle, RefreshCw, SearchX } from 'lucide-react-native'
 import type { ReactNode } from 'react'
-import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native'
 
 import { Colors } from '~/lib/constants/colors'
 import { useColorScheme } from '~/lib/hooks/use-color-scheme'
@@ -20,12 +26,11 @@ export function RouteState(properties: Readonly<RouteStateProperties>) {
   const scheme = useColorScheme()
   const color = Colors[scheme].icon
   const isLoading = variant === 'loading'
-  const Icon = variant === 'error' ? AlertTriangle : SearchX
 
   return (
     <View
       accessibilityLiveRegion={isLoading ? 'polite' : undefined}
-      className='flex-1 items-center justify-center gap-8 bg-background px-6 py-16'
+      style={[styles.container, { backgroundColor: Colors[scheme].background }]}
     >
       {isLoading ? (
         <ActivityIndicator
@@ -34,23 +39,22 @@ export function RouteState(properties: Readonly<RouteStateProperties>) {
           size='large'
         />
       ) : (
-        <Icon
+        <Feather
+          name={variant === 'error' ? 'alert-triangle' : 'search'}
+          aria-hidden
           accessibilityElementsHidden
           color={color}
           importantForAccessibility='no-hide-descendants'
           size={80}
-          strokeWidth={1.5}
         />
       )}
-      <View className='max-w-xl items-center gap-3'>
-        <Text className='text-center text-[40px] font-semibold leading-[48px] text-foreground'>
+      <View style={styles.copy}>
+        <Text style={[styles.title, { color: Colors[scheme].text }]}>
           {title}
         </Text>
-        <Text className='text-center text-base leading-7 text-icon'>
-          {description}
-        </Text>
+        <Text style={[styles.description, { color }]}>{description}</Text>
       </View>
-      {actions ? <View className='items-center gap-3'>{actions}</View> : null}
+      {actions ? <View style={styles.actions}>{actions}</View> : null}
     </View>
   )
 }
@@ -59,13 +63,16 @@ export function RouteStateLink({
   children,
   href,
 }: Readonly<{ children: ReactNode; href: '/' }>) {
+  const scheme = useColorScheme()
   return (
     <Link
       accessibilityRole='link'
-      className='rounded-md bg-foreground px-4 py-3'
+      style={[styles.action, { backgroundColor: Colors[scheme].text }]}
       href={href}
     >
-      <Text className='text-sm font-medium text-background'>{children}</Text>
+      <Text style={[styles.label, { color: Colors[scheme].background }]}>
+        {children}
+      </Text>
     </Link>
   )
 }
@@ -79,11 +86,24 @@ export function RouteStateButton({
   return (
     <Pressable
       accessibilityRole='button'
-      className='flex-row items-center gap-2 rounded-md bg-foreground px-4 py-3'
+      style={[
+        styles.action,
+        styles.button,
+        { backgroundColor: Colors[scheme].text },
+      ]}
       onPress={onPress}
     >
-      <RefreshCw color={Colors[scheme].background} size={16} />
-      <Text className='text-sm font-medium text-background'>{children}</Text>
+      <Feather
+        name='refresh-cw'
+        accessibilityElementsHidden
+        importantForAccessibility='no-hide-descendants'
+        aria-hidden
+        color={Colors[scheme].background}
+        size={16}
+      />
+      <Text style={[styles.label, { color: Colors[scheme].background }]}>
+        {children}
+      </Text>
     </Pressable>
   )
 }
@@ -108,3 +128,26 @@ export function RouteNotFoundState() {
     />
   )
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 32,
+    paddingHorizontal: 24,
+    paddingVertical: 64,
+  },
+  copy: { maxWidth: 576, alignItems: 'center', gap: 12 },
+  title: {
+    textAlign: 'center',
+    fontSize: 40,
+    fontWeight: '600',
+    lineHeight: 48,
+  },
+  description: { textAlign: 'center', fontSize: 16, lineHeight: 28 },
+  actions: { alignItems: 'center', gap: 12 },
+  action: { borderRadius: 6, paddingHorizontal: 16, paddingVertical: 12 },
+  button: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  label: { fontSize: 14, lineHeight: 20, fontWeight: '500' },
+})

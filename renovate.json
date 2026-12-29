@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>teo-garcia/templates//renovate/active"],
+  "extends": ["github>teo-garcia/stack//renovate/active"],
   "packageRules": [
     {
       "description": "Keep Expo SDK-coupled packages together and require compatibility review",
@@ -16,17 +16,11 @@
         "/^react-native-/",
         "jest-expo",
         "react-test-renderer",
-        "nativewind",
         "@expo/**",
         "@react-navigation/**"
       ],
       "dependencyDashboardApproval": true,
       "reviewers": ["teo-garcia"]
-    },
-    {
-      "description": "NativeWind 5 preview breaks native bundling above lightningcss 1.30.1 (pnpm override); raise this cap only with a passing native bundle",
-      "matchPackageNames": ["lightningcss"],
-      "allowedVersions": "<=1.30.1"
     },
     {
       "description": "Expo's plist parser needs xmldom 0.8; 0.9 breaks iOS prebuild (pnpm override). Raise this cap only with a passing iOS prebuild",

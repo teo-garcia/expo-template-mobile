@@ -2,8 +2,7 @@
 
 # Expo Template Mobile
 
-**Production-ready React Native starter with Expo SDK 55, New Architecture, and
-TypeScript**
+**React Native starter with Expo SDK 55, New Architecture, and TypeScript**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/Node-24+-339933?logo=node.js&logoColor=white)](https://nodejs.org)
@@ -11,8 +10,7 @@ TypeScript**
 [![Expo](https://img.shields.io/badge/Expo-SDK_55-000020?logo=expo&logoColor=white)](https://expo.dev)
 [![React Native](https://img.shields.io/badge/React_Native-0.83-61DAFB?logo=react&logoColor=white)](https://reactnative.dev)
 
-Part of the [@teo-garcia/templates](https://github.com/teo-garcia/templates)
-ecosystem
+Part of the [@teo-garcia/stack](https://github.com/teo-garcia/stack) ecosystem
 
 </div>
 
@@ -24,7 +22,7 @@ ecosystem
 | ---------------- | -------------------------------------------------------- |
 | **Framework**    | Expo SDK 55, React Native 0.83, New Architecture only    |
 | **Navigation**   | Expo Router with file-based routing                      |
-| **UI**           | React 19, NativeWind v5 (Tailwind), Lucide React Native  |
+| **UI**           | React Native StyleSheet, system theme, Expo vector icons |
 | **Data**         | TanStack Query v5 for server state                       |
 | **Type Safety**  | TypeScript strict mode                                   |
 | **Testing**      | Jest, jest-expo, Testing Library for React Native        |
@@ -46,12 +44,43 @@ ecosystem
 ## Quick Start
 
 ```bash
-pnpm install
-cp .env.example .env
+pnpm install --frozen-lockfile
+cp -n .env.example .env
 pnpm dev
 ```
 
 Press `i` for iOS simulator, `a` for Android emulator, or `w` for web.
+
+The home screen shows a lightning bolt and a health indicator. Tap the indicator
+to read the current backend status. Set `EXPO_PUBLIC_API_BASE_URL` to a
+reachable API origin before bundling. Public settings ship with the app. Use a
+reachable HTTPS endpoint on a device. The Android emulator reaches the host at
+`10.0.2.2`. Never enable the test-only cleartext plugin in a release.
+
+### Styling and upgrades
+
+Use React Native `StyleSheet.create` beside each component and read the system
+palette from `lib/constants/colors.ts`. Feather icons come from
+`@expo/vector-icons`. Existing NativeWind projects should convert their
+`className` usages before removing the CSS entry point and Metro wrapper. Other
+projects using SVGs should keep their own renderer.
+
+Use `pnpm exec expo install` for SDK dependencies. Run `pnpm check` before
+pushing. When the SDK changes, verify Android, iOS and web together.
+
+### CI and native verification
+
+Every PR runs lint, types, project checks, tests with coverage, tooling
+compatibility checks, all three exports, Docker smoke and security scans. The
+two required statuses are `Lint, typecheck & test` and `Security`.
+
+[Native conformance](.github/workflows/native-conformance.yml) builds and
+installs both apps for runtime, dependency and native configuration changes,
+weekly and on demand. Documentation, test-only and web-only changes skip the
+installed builds. Use the manual run on the release commit before shipping.
+Android PR builds target the emulator architecture. Manual and weekly builds
+exercise all supported ABIs. The six Maestro scenarios cover startup health
+states. Exports alone do not verify an installed app.
 
 ### Native preview builds
 
