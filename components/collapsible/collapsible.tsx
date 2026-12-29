@@ -1,6 +1,6 @@
-import { ChevronRight } from 'lucide-react-native'
+import Feather from '@expo/vector-icons/Feather'
 import { PropsWithChildren, useState } from 'react'
-import { Text, TouchableOpacity, View } from 'react-native'
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 
 import { Colors } from '~/lib/constants/colors'
 import { useColorScheme } from '~/lib/hooks/use-color-scheme'
@@ -15,20 +15,33 @@ export function Collapsible({
   return (
     <View>
       <TouchableOpacity
-        className='flex-row items-center gap-[6px]'
+        style={styles.header}
         onPress={() => setIsOpen((value) => !value)}
         activeOpacity={0.8}
         accessibilityRole='button'
-        accessibilityState={{ expanded: isOpen }}
+        accessibilityLabel={title}
+        aria-expanded={isOpen}
       >
-        <ChevronRight
+        <Feather
+          name='chevron-right'
+          accessibilityElementsHidden
+          importantForAccessibility='no-hide-descendants'
+          aria-hidden
           size={18}
           color={Colors[theme].icon}
           style={{ transform: [{ rotate: isOpen ? '90deg' : '0deg' }] }}
         />
-        <Text className='text-default-semibold text-foreground'>{title}</Text>
+        <Text style={[styles.title, { color: Colors[theme].text }]}>
+          {title}
+        </Text>
       </TouchableOpacity>
-      {isOpen && <View className='mt-[6px] ml-6'>{children}</View>}
+      {isOpen && <View style={styles.body}>{children}</View>}
     </View>
   )
 }
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  title: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
+  body: { marginTop: 6, marginLeft: 24 },
+})

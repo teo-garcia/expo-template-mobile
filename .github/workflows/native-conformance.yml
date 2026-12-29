@@ -1,0 +1,245 @@
+name: Native conformance
+
+# Tests and exports always run in ci.yml. Build installed apps when native
+# inputs, navigation, or the health journey change. Use dispatch before release.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/native-conformance.yml
+      - .github/workflows/ci.yml
+      - .github/scripts/mobile-journey.*
+      - app.json
+      - app.config.*
+      - eas.json
+      - babel.config.*
+      - metro.config.*
+      - tsconfig.json
+      - package.json
+      - patches/**
+      - plugins/**
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - android/**
+      - ios/**
+      - assets/**
+      - app/**
+      - components/**
+      - features/**
+      - lib/**
+      - "**/*.native.*"
+      - "**/*.android.*"
+      - "**/*.ios.*"
+      - "!**/*.test.*"
+      - "!**/*.spec.*"
+      - "!**/*.md"
+      - "!**/*.web.*"
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mobile-conformance:
+    name: Mobile conformance (Android)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CONFORMANCE_PORT: "43120"
+      MAESTRO_VERSION: "2.12.1"
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Checkout shared conformance
+        uses: actions/checkout@v6
+        with:
+          repository: teo-garcia/stack
+          ref: e2620c7a77802d4ee8b18a63e541504ed701dab4
+          path: .conformance
+          sparse-checkout: conformance/mobile
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate the Android project and check local transport
+        env: &android-build
+          EXPO_CONFORMANCE_BUILD: "1"
+          EXPO_PUBLIC_API_BASE_URL: http://10.0.2.2:${{ env.CONFORMANCE_PORT }}
+          NODE_ENV: production
+        run: |
+          EXPO_CONFORMANCE_BUILD=0 pnpm exec expo prebuild --platform android --no-install
+          if grep -q 'android:usesCleartextTraffic="true"' android/app/src/main/AndroidManifest.xml; then
+            echo "Unexpected cleartext access in the production manifest" >&2
+            exit 1
+          fi
+          pnpm exec expo prebuild --platform android --no-install --clean
+          grep -q 'android:usesCleartextTraffic="true"' android/app/src/main/AndroidManifest.xml
+
+      # Reuse Gradle state on PR updates. Scheduled and manual runs build
+      # all ABIs without a restored cache.
+      - name: Restore Gradle state for the emulator build
+        if: github.event_name == 'pull_request'
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+
+      - name: Build release APK against the conformance stub
+        working-directory: android
+        env: *android-build
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            ./gradlew --no-daemon --build-cache assembleRelease -PreactNativeArchitectures=x86_64
+          else
+            ./gradlew --no-daemon --no-build-cache assembleRelease -PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86,x86_64
+          fi
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip" -o "$RUNNER_TEMP/maestro.zip"
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run mobile conformance on an emulator
+        uses: ReactiveCircus/android-emulator-runner@c9c93e6ba9c4194322e114c40970d5983d9a07cc # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            maestro --version
+            adb install -r android/app/build/outputs/apk/release/app-release.apk
+            node .conformance/conformance/mobile/run.mjs com.teogarcia.reactnativetemplateexpo "$CONFORMANCE_PORT"
+            node .github/scripts/mobile-journey.mjs
+
+      - name: Upload Maestro debug output
+        uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: maestro-debug
+          path: ~/.maestro/tests/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+
+  mobile-conformance-ios:
+    name: Mobile conformance (iOS)
+    # Standard runner: free for public repositories, unlike the larger ones.
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      CONFORMANCE_PORT: "43120"
+      MAESTRO_VERSION: "2.12.1"
+      SIMULATOR_NAME: iPhone 17
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Checkout shared conformance
+        uses: actions/checkout@v6
+        with:
+          repository: teo-garcia/stack
+          ref: e2620c7a77802d4ee8b18a63e541504ed701dab4
+          path: .conformance
+          sparse-checkout: conformance/mobile
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Expo's default allows plain HTTP to local hosts only, which is enough to
+      # reach the stub. The conformance build must not loosen anything else.
+      - name: Generate the iOS project and check transport security
+        run: |
+          pnpm exec expo prebuild --platform ios --no-install
+          cp ios/expotemplatemobile/Info.plist "$RUNNER_TEMP/normal.plist"
+          EXPO_CONFORMANCE_BUILD=1 pnpm exec expo prebuild --platform ios --no-install --clean
+          diff "$RUNNER_TEMP/normal.plist" ios/expotemplatemobile/Info.plist
+          plutil -extract NSAppTransportSecurity json -o - ios/expotemplatemobile/Info.plist |
+            jq -e '. == {"NSAllowsArbitraryLoads": false, "NSAllowsLocalNetworking": true}'
+
+      - name: Install pods
+        run: pod install --project-directory=ios
+
+      - name: Build release app against the conformance stub
+        env:
+          EXPO_CONFORMANCE_BUILD: "1"
+          EXPO_PUBLIC_API_BASE_URL: http://localhost:${{ env.CONFORMANCE_PORT }}
+          NODE_ENV: production
+        run: |
+          xcodebuild build -quiet \
+            -workspace ios/expotemplatemobile.xcworkspace \
+            -scheme expotemplatemobile \
+            -configuration Release \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/ios-build" \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO
+          plutil -extract NSAppTransportSecurity json -o - "$RUNNER_TEMP/ios-build/Build/Products/Release-iphonesimulator/expotemplatemobile.app/Info.plist" |
+            jq -e '. == {"NSAllowsArbitraryLoads": false, "NSAllowsLocalNetworking": true}'
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip" -o "$RUNNER_TEMP/maestro.zip"
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Start the simulator
+        run: |
+          udid="$(xcrun simctl list devices available --json | jq -er --arg name "$SIMULATOR_NAME" '[.devices | to_entries | sort_by(.key)[] | .value[] | select(.name == $name)] | last | .udid')"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" "$RUNNER_TEMP/ios-build/Build/Products/Release-iphonesimulator/expotemplatemobile.app"
+
+      - name: Run mobile conformance on a simulator
+        run: |
+          maestro --version
+          node .conformance/conformance/mobile/run.mjs com.teogarcia.reactnativetemplateexpo "$CONFORMANCE_PORT"
+          node .github/scripts/mobile-journey.mjs
+
+      - name: Upload Maestro debug output
+        uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: maestro-debug-ios
+          path: ~/.maestro/tests/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7

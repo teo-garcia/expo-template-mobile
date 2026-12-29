@@ -157,7 +157,9 @@ describe('useHealth', () => {
       const { result } = renderUseHealth()
 
       // First attempt times out, one retry after 1s, which also times out.
-      await jest.advanceTimersByTimeAsync(HEALTH_TIMEOUT_MS * 2 + 1000)
+      await act(() =>
+        jest.advanceTimersByTimeAsync(HEALTH_TIMEOUT_MS * 2 + 1000)
+      )
 
       expect(aborted).toBe(true)
       await waitFor(() => expect(result.current.isError).toBe(true))

@@ -1,8 +1,11 @@
+import Feather from '@expo/vector-icons/Feather'
 import { Text } from 'react-native'
 
 import { fireEvent, render, screen } from '~/lib/test/render'
 
 import { Collapsible } from './collapsible'
+
+beforeAll(() => Feather.loadFont())
 
 describe('Collapsible', () => {
   it('renders the title', () => {
@@ -12,6 +15,7 @@ describe('Collapsible', () => {
       </Collapsible>
     )
     expect(screen.getByText('Section')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Section' })).toBeTruthy()
   })
 
   it('hides content by default', () => {

@@ -14,8 +14,7 @@ Setup, commands, and settings are in the README.
 
 - Add packages with `pnpm exec expo install`, which picks versions that match
   the SDK. React and React Native move only with an SDK upgrade.
-- `lightningcss` is pinned in `pnpm-workspace.yaml`. NativeWind 5 breaks native
-  bundling with a newer one.
+- Use React Native StyleSheet and the palette in `lib/constants/colors.ts`.
 - `@xmldom/xmldom` is pinned to 0.8 for `@expo/plist` there too. With 0.9,
   `expo prebuild` fails for iOS while Android and the bundles still pass. The
   `plist` package itself is on 5.x, which uses xmldom 0.9.

@@ -1,0 +1,26 @@
+appId: com.teogarcia.reactnativetemplateexpo
+---
+- stopApp
+- openLink: myapp:///missing
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: "Screen not found"
+- extendedWaitUntil:
+    visible:
+      id: health-status
+      text: ".*DOWN.*"
+    timeout: 15000
+- pressKey: home
+- launchApp:
+    stopApp: false
+- assertVisible: "Screen not found"
+- tapOn: "Return home"
+- assertNotVisible: "Screen not found"
+- extendedWaitUntil:
+    visible:
+      id: health-status
+      text: ".*OK.*"
+    timeout: 45000
+- tapOn:
+    id: health-status

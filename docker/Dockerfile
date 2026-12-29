@@ -21,6 +21,7 @@ RUN pnpm build
 
 # ─── Stage 3: production ─────────────────────────────────────────────────────
 FROM nginx:stable-alpine AS production
+RUN apk upgrade --no-cache
 # Run as non-root
 RUN addgroup -g 1001 -S appgroup && adduser -u 1001 -S appuser -G appgroup
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
